@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crittografia asimmetrica</title>
+<style>
+:root{--ui:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--mono:"JetBrains Mono","Cascadia Mono","SF Mono",Menlo,Consolas,"Liberation Mono",ui-monospace,monospace}
+[data-theme=dark]{--bg:#0b0f14;--panel:#121820;--panel2:#0e141b;--chip:#1b2430;--line:#263241;--text:#e6edf3;--muted:#8b98a8;--alice:#58a6ff;--alice-bg:#0f2238;--bob:#bc8cff;--bob-bg:#1e1733;--eve:#ff7b72;--eve-bg:#2a1215;--sec:#f0883e;--sec-bg:#2b1b0d;--key:#3fb950;--key-bg:#0d2616;--ok:#3fb950;--onc:#0b0f14}
+[data-theme=light]{--bg:#f3f5f9;--panel:#ffffff;--panel2:#f7f9fc;--chip:#e9eef5;--line:#d3dae5;--text:#18202c;--muted:#5a6678;--alice:#1d6fd1;--alice-bg:#e7f0fc;--bob:#7c3aed;--bob-bg:#f1eafe;--eve:#c92a2a;--eve-bg:#fdecec;--sec:#c2410c;--sec-bg:#fdebdd;--key:#15803d;--key-bg:#dcf5e3;--ok:#15803d;--onc:#ffffff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 var(--ui)}
+button{font:inherit;color:inherit}
+svg.i{width:1em;height:1em;flex:none;vertical-align:-.125em}
+.top{display:flex;align-items:center;gap:20px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10}
+.brand{font-weight:650;display:flex;gap:10px;align-items:center;white-space:nowrap;font-size:18px}
+.brand svg{color:var(--key);width:22px;height:22px}
+.tabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.tab{background:none;border:1px solid transparent;color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer}
+.tab .k{font-family:var(--mono);font-size:12px;opacity:.55;margin-right:7px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);background:var(--chip);border-color:var(--line)}
+.tools{display:flex;gap:6px;position:relative}
+.icon{background:none;border:1px solid var(--line);border-radius:8px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.icon:hover{color:var(--text)}
+.icon svg{width:19px;height:19px}
+.pop{position:absolute;right:0;top:46px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;width:250px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pop[hidden]{display:none}
+.pop .dot-a,.pop .dot-b,.pop .dot-e{width:12px;height:12px;border-radius:50%}
+.dot-a{background:var(--alice)}.dot-b{background:var(--bob)}.dot-e{background:var(--eve)}
+.pop input{width:100%}
+main{max-width:1320px;margin:0 auto;padding:16px 24px 110px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:16px}
+.toolbar:empty{display:none}
+.grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grp>label{font-family:var(--mono);color:var(--muted);font-size:15px;display:flex;align-items:center;gap:4px}
+.grp>label.sec{color:var(--sec)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{background:none;border:0;color:var(--muted);padding:6px 12px;font-size:15px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--chip);color:var(--text)}
+input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 8px;font:15px var(--mono);width:86px}
+input[type=text]{width:190px}
+input:focus{outline:2px solid var(--alice);outline-offset:0}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:15px}
+.btn:hover{background:var(--chip)}
+.btn.eveb{border-color:var(--eve);color:var(--eve)}
+.btn.eveb.on{background:var(--eve);color:var(--onc)}
+.msg{font-size:14px;font-family:var(--mono)}
+.msg .err{color:var(--eve)}.msg .warn{color:var(--sec)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--alice);border-radius:50%;animation:rot .8s linear infinite;vertical-align:-2px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1.5px solid var(--c);border-radius:12px;overflow:hidden;min-height:250px}
+.panel.alice{--c:var(--alice);--cbg:var(--alice-bg)}.panel.bob{--c:var(--bob);--cbg:var(--bob-bg)}
+.panel h3{margin:0;padding:9px 16px;background:var(--cbg);color:var(--c);font-size:18px;display:flex;align-items:center;gap:8px}
+[data-theme=light] .panel h3{background:var(--c);color:#fff}
+.pb{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.cap{font-size:13px;color:var(--muted);font-family:var(--mono);margin-bottom:-4px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:7px 11px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.row .lb{font-family:var(--mono);font-size:15px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.row .vl{font-family:var(--mono);font-size:19px;text-align:right;min-width:0;overflow-wrap:anywhere;margin-left:auto}
+.row.sec{background:var(--sec-bg);border-color:var(--sec)}.row.sec .lb,.row.sec .vl{color:var(--sec)}
+.row.key{background:var(--key-bg);border-color:var(--key)}.row.key .lb,.row.key .vl{color:var(--key)}
+.row.bad{background:var(--eve-bg);border-color:var(--eve)}.row.bad .lb,.row.bad .vl{color:var(--eve)}
+.calc{font-family:var(--mono);font-size:14px;color:var(--muted);padding:0 11px;margin-top:-5px;line-height:1.6;overflow-wrap:anywhere}
+.calc b{color:var(--text);font-weight:500}
+sup{font-size:.68em;line-height:0}
+.chan{display:flex;flex-direction:column;gap:12px}
+.chhead{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;font-family:var(--mono)}
+.pubs{display:flex;flex-direction:column;gap:8px}
+.wire{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);min-height:62px;overflow:hidden}
+.pkt{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--mono);font-size:17px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;overflow-wrap:anywhere}
+.pkt.r{border-left:4px solid var(--alice)}.pkt.l{border-right:4px solid var(--bob)}
+.pkt>svg{color:var(--muted);width:22px;height:22px}
+.pkt.anim.r{animation:goR .75s cubic-bezier(.2,.7,.3,1)}
+.pkt.anim.l{animation:goL .75s cubic-bezier(.2,.7,.3,1)}
+@keyframes goR{from{transform:translateX(-70%);opacity:0}50%{opacity:1}to{transform:none}}
+@keyframes goL{from{transform:translateX(70%);opacity:0}50%{opacity:1}to{transform:none}}
+.appear{animation:fade .5s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.eve{border:1.5px solid var(--eve);background:var(--eve-bg);border-radius:12px;padding:10px 14px}
+.eve h4{margin:0 0 8px;color:var(--eve);display:flex;gap:7px;align-items:center;font-size:16px}
+.evlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.evlist:empty::after{content:"—";color:var(--muted)}
+.chip{font-family:var(--mono);font-size:14px;padding:3px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
+.chip.bad{border-color:var(--eve);color:var(--eve)}
+.chip.sec{border-color:var(--sec);color:var(--sec)}
+.below{margin-top:18px;display:flex;flex-direction:column;gap:14px}
+.work{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.work.evew{border:1.5px solid var(--eve)}
+.work h4{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.work.evew h4{color:var(--eve)}
+.work .f{font-family:var(--mono);font-size:18px;margin-bottom:12px;overflow-wrap:anywhere}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sw{display:inline-block;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);position:relative;vertical-align:middle;flex:none}
+.sw.sm{width:22px;height:22px;border-width:1px}.sw.lg{width:54px;height:54px}.sw.xl{width:96px;height:96px}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+.sw.pick{cursor:pointer;outline:2px dashed var(--muted);outline-offset:3px}
+.sw .bd{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;pointer-events:none}
+.sw.sm .bd{width:13px;height:13px;right:-4px;bottom:-4px}
+.bd.sec{background:var(--sec)}.bd.key{background:var(--key)}
+.bd svg{width:12px;height:12px}.sw.sm .bd svg{width:8px;height:8px}
+.lbl{font-family:var(--mono);font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.lbl.sec{color:var(--sec)}.lbl.key{color:var(--key)}
+.eq{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:24px;color:var(--muted);flex-wrap:wrap}
+.pubrow{display:flex;align-items:center;gap:14px;justify-content:center;padding:6px}
+.evecmp{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.evecmp .col{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--mono);font-size:14px}
+.neq{font-size:44px;color:var(--eve);font-family:var(--mono)}
+.simbar{height:10px;width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.simbar div{height:100%;background:var(--eve)}
+table.tbl{border-collapse:collapse;font-family:var(--mono);font-size:15px;width:100%}
+.tbl th{font-weight:500;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.tbl td.ok{color:var(--ok)}.tbl td.no{color:var(--eve)}
+.tbl .sec{color:var(--sec)}
+.tbl.rec{width:auto}.tbl.rec td{text-align:center}.tbl.rec td:first-child{text-align:left;display:flex;gap:8px;align-items:center}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;max-height:340px;overflow:auto;padding:2px}
+.tc{font-family:var(--mono);font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 4px;text-align:center}
+.tc i{display:block;color:var(--muted);font-style:normal;font-size:11px}
+.tc.hA{border-color:var(--alice);background:var(--alice-bg)}.tc.hB{border-color:var(--bob);background:var(--bob-bg)}
+.tc.cur{outline:2px solid var(--eve)}
+.tc.done{opacity:.45}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:150px}
+.stat span{display:block;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.stat b{font-family:var(--mono);font-size:20px;font-weight:500}
+.stat.bad{border-color:var(--eve)}.stat.bad b{color:var(--eve)}
+.stat.key{border-color:var(--key)}.stat.key b{color:var(--key)}
+.big{cursor:pointer;border-bottom:1px dotted currentColor}
+.big.open{word-break:break-all}
+.dig{font-size:12px;color:var(--muted);margin-left:6px;font-family:var(--mono);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+.card.wide{grid-column:1/-1}
+.card .lb{font-family:var(--mono);font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.card .full{font-family:var(--mono);font-size:17px;word-break:break-all;line-height:1.55}
+.card.sec{border-color:var(--sec);background:var(--sec-bg)}.card.sec .lb,.card.sec .full{color:var(--sec)}
+.card.key{border-color:var(--key);background:var(--key-bg)}.card.key .lb,.card.key .full{color:var(--key)}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.pairs{display:flex;flex-wrap:wrap;gap:4px}
+.pair{display:flex;flex-direction:column;align-items:center;font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;min-width:34px}
+.pair i{font-style:normal;color:var(--muted);font-size:13px}.pair b{font-size:19px;font-weight:600;color:var(--key)}
+.final{font-family:var(--mono);font-size:30px;color:var(--key);letter-spacing:.06em;text-align:center;padding:16px;overflow-wrap:anywhere}
+.check{color:var(--ok);font-family:var(--mono)}
+.stepbar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line);z-index:10}
+.navb{background:var(--chip);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.navb:disabled{opacity:.35;cursor:default}
+.navb svg{width:20px;height:20px}
+.sinfo{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:280px}
+.stitle{font-weight:600}.stitle span{font-family:var(--mono);color:var(--muted);font-weight:400;margin-right:8px}
+.dots{display:flex;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--line);border:0;cursor:pointer;padding:0}
+.dot.done{background:var(--muted)}.dot.on{background:var(--text);transform:scale(1.25)}
+.ex{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:16px}
+.ex .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-family:var(--mono);font-size:14px;color:var(--muted)}
+.ex .t{font-weight:600;margin-bottom:2px}
+.ex p{margin:0;max-width:95ch}
+.ex .note{color:var(--muted);font-size:15px;margin-top:4px}
+.ex code{font-family:var(--mono);font-size:.92em;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
+.ex .a{color:var(--alice);font-weight:600}.ex .b{color:var(--bob);font-weight:600}.ex .e{color:var(--eve);font-weight:600}
+@media(max-width:960px){.scene{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.top{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18.5 4.5l2 2"/></svg>Crittografia asimmetrica</div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="tools">
+    <button class="icon" id="namesBtn" title="Nomi" aria-label="Nomi"></button>
+    <button class="icon" id="themeBtn" title="Tema chiaro/scuro" aria-label="Tema"></button>
+    <div class="pop" id="namesPop" hidden>
+      <span class="dot-a"></span><input type="text" data-name="A">
+      <span class="dot-b"></span><input type="text" data-name="B">
+      <span class="dot-e"></span><input type="text" data-name="E">
+    </div>
+  </div>
+</header>
+<main>
+  <div class="toolbar" id="toolbar"></div>
+  <div class="ex" id="ex"></div>
+  <div id="stage"></div>
+</main>
+<footer class="stepbar">
+  <button class="navb" id="prev" aria-label="Indietro"></button>
+  <div class="sinfo"><div class="stitle" id="stitle"></div><div class="dots" id="dots"></div></div>
+  <button class="navb" id="next" aria-label="Avanti"></button>
+</footer>
+<script>
+"use strict";
+const DHP = {"64": {"p": "15806821611962514047", "g": 5}, "512": {"p": "10851412113096333775494676234023947793325464345975358362400399855901455870903992300802488583926454503975809741603682273640552402514888767292836622048309699", "g": 2}, "2048": {"p": "26724205391294109078765573643556386583669420350008743013658815313983479890791203644650844480869820832965470278191142435814702298637738626081508653986336818053982380398093310765903754873187737664925170410593388196898708649605554868158156898304002127722406440404724971917859706374041780660785987835682909401469565394759092790314629676041563379934253089507529974046652566050055385747370113586711878272609157575538796154495274031408572086387010978887115896981106046573419333209993693623519039628510001060340489718443598224979977043949977364051984361801916172819461054974040877187714450914404794209548176773203456066054183", "g": 5}};
+const svg=(p,extra='')=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${p}</svg>`;
+const I={
+  lock:svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  key:svg('<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18.5 4.5l2 2"/>'),
+  eye:svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  r:svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  l:svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon:svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  users:svg('<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.7"/>'),
+  dice:svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>'),
+  play:svg('<path d="M7 4v16l13-8z"/>'),
+  grid:svg('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),
+  check:svg('<path d="M4 12l5 5L20 6"/>'),
+  x:svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  reset:svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'),
+  sign:svg('<path d="M3 17c3-1 4-8 7-8s1 7 4 7 3-3 4-3 2 2 3 2M3 21h18"/>')
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('cripto_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cripto_'+k,JSON.stringify(v))}catch(e){}}};
+let N=Object.assign({A:'Alice',B:'Bob',E:'Eve'},LS.get('names',{}));
+const nA=()=>esc(N.A),nB=()=>esc(N.B),nE=()=>esc(N.E);
+
+/* ---------- aritmetica ---------- */
+function mpow(b,e,m){let r=1n;b%=m;if(b<0n)b+=m;while(e>0n){if(e&1n)r=r*b%m;e>>=1n;b=b*b%m}return r}
+const MEMO=new Map();
+function mp(b,e,m){const k=b+'|'+e+'|'+m;let r=MEMO.get(k);if(r===undefined){r=mpow(b,e,m);if(MEMO.size>4000)MEMO.clear();MEMO.set(k,r)}return r}
+function gcd(a,b){while(b){[a,b]=[b,a%b]}return a<0n?-a:a}
+const lcm=(a,b)=>a/gcd(a,b)*b;
+function minv(a,m){let o=a%m,r=m,os=1n,s=0n;while(r){const q=o/r;[o,r]=[r,o-q*r];[os,s]=[s,os-q*s]}return((os%m)+m)%m}
+function isPrimeN(n){if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true}
+function primeFactors(n){const f=[];for(let i=2;i*i<=n;i++){if(n%i===0){f.push(i);while(n%i===0)n/=i}}if(n>1)f.push(n);return f}
+function isPrimRoot(g,p){return primeFactors(p-1).every(f=>Number(mpow(BigInt(g),BigInt((p-1)/f),BigInt(p)))!==1)}
+function primRoots(p,max=8){const r=[];for(let g=2;g<p&&r.length<max;g++)if(isPrimRoot(g,p))r.push(g);return r}
+function randBits(bits){const by=new Uint8Array(Math.ceil(bits/8));crypto.getRandomValues(by);let x=0n;for(const b of by)x=(x<<8n)|BigInt(b);return x&((1n<<BigInt(bits))-1n)}
+function randBelow(n){const b=n.toString(2).length;let x;do{x=randBits(b)}while(x>=n);return x}
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const SP=[];for(let i=3;i<2000;i+=2)if(isPrimeN(i))SP.push(BigInt(i));
+function isProbPrime(n){if(n<4n)return n>1n;if(!(n&1n))return false;for(const p of SP){if(n===p)return true;if(n%p===0n)return false}
+  let d=n-1n,s=0;while(!(d&1n)){d>>=1n;s++}
+  for(let i=0;i<16;i++){const a=randBelow(n-4n)+2n;let x=mpow(a,d,n);if(x===1n||x===n-1n)continue;let ok=false;for(let j=1;j<s;j++){x=x*x%n;if(x===n-1n){ok=true;break}}if(!ok)return false}return true}
+async function genPrime(bits){let t=0;while(true){const x=randBits(bits)|(1n<<BigInt(bits-1))|(1n<<BigInt(bits-2))|1n;if(isProbPrime(x))return x;if(++t%12===0)await new Promise(r=>setTimeout(r,0))}}
+
+/* ---------- visualizzazione ---------- */
+function num(x){const s=x.toString();if(s.length<=22)return s;return `<span class="big" data-full="${s}" data-short="${s.slice(0,9)}…${s.slice(-9)}">${s.slice(0,9)}…${s.slice(-9)}</span><span class="dig">${s.length} cifre</span>`}
+const isBig=x=>x.toString().length>22;
+let CUR=0,JA=false;
+const at=(k,h)=>CUR<k?'':(k===CUR&&JA?`<div class="appear">${h}</div>`:h);
+const atI=(k,h)=>CUR<k?'':(k===CUR&&JA?`<span class="appear" style="display:inline-flex">${h}</span>`:h);
+function row(label,val,kind='',calc=''){const ic=kind==='sec'?I.lock:kind==='key'?I.key:kind==='bad'?I.eye:'';return `<div class="row ${kind}"><span class="lb">${ic}<span>${label}</span></span><span class="vl">${val}</span></div>${calc?`<div class="calc">${calc}</div>`:''}`}
+function panel(w,body){return `<section class="panel ${w==='A'?'alice':'bob'}"><h3>${w==='A'?nA():nB()}</h3><div class="pb">${body}</div></section>`}
+function chip(h,k=''){return `<span class="chip ${k}">${h}</span>`}
+function channel(pubs,pk,eve){return `<section class="chan"><div class="chhead">canale pubblico</div>${pubs?`<div class="pubs">${pubs}</div>`:''}<div class="wire">${pk.filter(p=>CUR>=p.k).map(p=>`<div class="pkt ${p.d} ${p.k===CUR&&JA?'anim':''}">${p.d==='l'?I.l:''}<span>${p.h}</span>${p.d==='r'?I.r:''}</div>`).join('')}</div><div class="eve"><h4>${I.eye}${nE()}</h4><div class="evlist">${eve}</div></div></section>`}
+const scene=(L,C,R,below='')=>`<div class="scene">${L}${C}${R}</div>${below?`<div class="below">${below}</div>`:''}`;
+const seg=(name,opts,cur)=>`<div class="seg">${opts.map(([v,t])=>`<button data-seg="${name}" data-v="${v}" class="${String(v)===String(cur)?'on':''}">${t}</button>`).join('')}</div>`;
+const fmtIt=n=>Number(n).toLocaleString('it-IT');
+function fmtPow(lg){if(lg<6)return fmtIt(Math.max(1,Math.round(10**lg)));const e=Math.floor(lg),m=10**(lg-e);return `${m.toFixed(1).replace('.',',')} · 10<sup>${e}</sup>`}
+
+/* ================= COLORI ================= */
+const COLDEF={C:'#f2c418',a:'#d9302f',b:'#1f6fd6'};
+const COL=Object.assign({},COLDEF,{pot:{C:0,A:0,B:0}});
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const rgb2hex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+function rgb2ryb([r,g,b]){const w=Math.min(r,g,b);r-=w;g-=w;b-=w;const mg=Math.max(r,g,b);let y=Math.min(r,g);r-=y;g-=y;if(b&&g){b/=2;g/=2}y+=g;b+=g;const my=Math.max(r,y,b);if(my){const n=mg/my;r*=n;y*=n;b*=n}return[r+w,y+w,b+w]}
+function ryb2rgb([r,y,b]){const w=Math.min(r,y,b);r-=w;y-=w;b-=w;const my=Math.max(r,y,b);let g=Math.min(y,b);y-=g;b-=g;if(b&&g){b*=2;g*=2}r+=y;g+=y;const mg=Math.max(r,g,b);if(mg){const n=my/mg;r*=n;g*=n;b*=n}return[r+w,g+w,b+w]}
+const REC={C:{C:1,a:0,b:0},a:{C:0,a:1,b:0},b:{C:0,a:0,b:1},mA:{C:1,a:1,b:0},mB:{C:1,a:0,b:1},K:{C:1,a:1,b:1}};
+const eveRec=()=>{const p=COL.pot;return{C:p.C+p.A+p.B,a:p.A,b:p.B}};
+function mixRec(r){const t=r.C+r.a+r.b;if(!t)return null;const acc=[0,0,0];for(const k of['C','a','b'])if(r[k]){const y=rgb2ryb(hex2rgb(COL[k]));for(let i=0;i<3;i++)acc[i]+=y[i]*r[k]/t}return rgb2hex(ryb2rgb(acc))}
+const recCol=k=>mixRec(k==='eve'?eveRec():REC[k])||'transparent';
+function sw(k,o={}){return `<span class="sw ${o.s||''} ${o.pick?'pick':''}" data-r="${k}" style="background:${recCol(k)}">${o.pick?`<input type="color" value="${COL[k]}" data-col="${k}" aria-label="scegli colore">`:''}${o.lock?`<span class="bd sec">${I.lock}</span>`:''}${o.key?`<span class="bd key">${I.key}</span>`:''}</span>`}
+function sim(){const p=COL.pot;if(!(p.C+p.A+p.B))return null;const a=hex2rgb(recCol('eve')),b=hex2rgb(recCol('K'));const d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);return Math.round(100*(1-d/441.7))}
+function updateColors(){document.querySelectorAll('[data-r]').forEach(e=>e.style.background=recCol(e.dataset.r));const s=sim(),o=$('#simv'),bar=$('#simbar');if(o)o.textContent=s==null?'—':s+'%';if(bar)bar.style.width=(s||0)+'%'}
+function renderCol(){
+  const side=(me,other,mx,omx,w)=>panel(w,
+    at(1,`<div class="lbl sec">${I.lock} segreto</div><div class="eq">${sw(me,{pick:1,s:'lg',lock:1})}</div>`)+
+    at(2,`<div class="lbl">miscela</div><div class="eq">${sw('C')} + ${sw(me,{lock:1})} = ${sw(mx,{s:'lg'})}</div>`)+
+    at(4,`<div class="lbl key">${I.key} colore finale</div><div class="eq">${sw(omx)} + ${sw(me,{lock:1})} = ${sw('K',{s:'lg',key:1})}</div>`));
+  const pubs=`<div class="pubrow">${sw('C',{pick:1,s:'lg'})}<span class="lbl">colore comune</span></div>`;
+  const pk=[{k:3,d:'r',h:sw('mA')},{k:3,d:'l',h:sw('mB')}];
+  const eve=chip(sw('C',{s:'sm'}))+atI(3,chip(sw('mA',{s:'sm'}))+chip(sw('mB',{s:'sm'})));
+  let below='';
+  if(CUR>=5){const r=eveRec(),s=sim();
+    below=`<div class="work evew ${JA?'appear':''}"><h4>${I.eye}${nE()}: ${sw('C',{s:'sm'})} ${sw('mA',{s:'sm'})} ${sw('mB',{s:'sm'})} <span style="font-family:var(--mono)">→ ?</span></h4>
+    <div class="btns"><button class="btn" data-eve="C">+ ${sw('C',{s:'sm'})}</button><button class="btn" data-eve="A">+ ${sw('mA',{s:'sm'})}</button><button class="btn" data-eve="B">+ ${sw('mB',{s:'sm'})}</button><button class="btn" data-eve="0">${I.reset} svuota</button></div>
+    <div class="evecmp">
+      <div class="col">${sw('eve',{s:'xl'})}<span style="color:var(--eve)">${nE()}</span></div>
+      <div class="neq">≠</div>
+      <div class="col">${sw('K',{s:'xl',key:1})}<span style="color:var(--key)">${nA()} · ${nB()}</span></div>
+      <table class="tbl rec"><tr><th>parti</th><th style="color:var(--eve)">${nE()}</th><th style="color:var(--key)">chiave</th></tr>
+        <tr><td>${sw('C',{s:'sm'})} comune</td><td>${r.C}</td><td>1</td></tr>
+        <tr><td>${sw('a',{s:'sm',lock:1})} <span class="sec">${nA()}</span></td><td>${r.a}</td><td>1</td></tr>
+        <tr><td>${sw('b',{s:'sm',lock:1})} <span class="sec">${nB()}</span></td><td>${r.b}</td><td>1</td></tr></table>
+      <div class="col"><span>somiglianza</span><div class="simbar"><div id="simbar" style="width:${s||0}%"></div></div><b id="simv" style="font-size:20px">${s==null?'—':s+'%'}</b></div>
+    </div></div>`}
+  return scene(side('a','b','mA','mB','A'),channel(pubs,pk,eve),side('b','a','mB','mA','B'),below);
+}
+function tbCol(){return `<div class="grp"><button class="btn" data-act="colrand">${I.dice} Colori casuali</button><button class="btn" data-act="colreset">${I.reset} Ripristina</button></div>`}
+
+/* ================= DIFFIE-HELLMAN ================= */
+const DH={mode:'small',bits:512,sm:{p:23n,g:5n,a:4n,b:3n},real:{},msg:'',bf:null,tok:0,table:false};
+function dhCur(){if(DH.mode==='small')return DH.sm;if(!DH.real[DH.bits]){const P=DHP[DH.bits],p=BigInt(P.p),g=BigInt(P.g);DH.real[DH.bits]={p,g,a:randBelow(p-3n)+2n,b:randBelow(p-3n)+2n}}return DH.real[DH.bits]}
+function dhD(v){return{A:mp(v.g,v.a,v.p),B:mp(v.g,v.b,v.p),get sA(){return mp(this.B,v.a,v.p)},get sB(){return mp(this.A,v.b,v.p)}}}
+function dhReset(){DH.tok++;DH.bf=null}
+function calc(base,exp,mod){
+  const b=Number(base),e=Number(exp),m=Number(mod);
+  if(e*Math.log10(Math.max(b,2))<=21){const P=base**exp;return `${b}<sup>${e}</sup> = ${P}<br>${P} mod ${m} = <b>${P%mod}</b>`}
+  const ch=[];let x=1n;for(let k=1;k<=e;k++){x=x*base%mod;ch.push(x)}
+  const show=e<=10?ch.map(String):[...ch.slice(0,6).map(String),'…',...ch.slice(-3).map(String)];
+  return `${b}<sup>k</sup> mod ${m}, k = 1…${e}:<br>${show.join(' → ').replace(/→ … →/,'…')} = <b>${ch[e-1]}</b>`;
+}
+function renderDH(){
+  const v=dhCur(),d=dhD(v),sm=DH.mode==='small';
+  const side=(w,sec,secv,Pub,pubv,other,otherv,sk)=>panel(w,
+    at(1,row(sec,num(secv),'sec'))+
+    at(2,row(`${Pub} = g<sup>${sec}</sup> mod p`,num(pubv),'',sm?calc(v.g,secv,v.p):''))+
+    at(4,row(`s = ${other}<sup>${sec}</sup> mod p`,num(sk),'key',sm?calc(otherv,secv,v.p):'')));
+  const pubs=row('p',num(v.p))+row('g',num(v.g));
+  const pk=[{k:3,d:'r',h:'A = '+num(d.A)},{k:3,d:'l',h:'B = '+num(d.B)}];
+  const bf=DH.bf;
+  const eve=chip('p = '+num(v.p))+chip('g = '+num(v.g))+atI(3,chip('A = '+num(d.A))+chip('B = '+num(d.B)))+(bf&&bf.found?chip(`${I.key} s = ${num(bf.s)}`,'bad'):'');
+  let below='';
+  if(CUR>=5){
+    let w=`<div class="f">${sm?`${v.g}<sup>a</sup> mod ${v.p} = ${d.A}`:'g<sup>a</sup> mod p = A'} &nbsp;→&nbsp; a = ?</div>
+    <div class="btns">${sm?`<button class="btn ${DH.table?'on':''}" data-act="dhtable">${I.grid}<span>Tabella g<sup>k</sup> mod p</span></button>`:''}<button class="btn eveb" data-act="dhbf">${I.play} Forza bruta</button></div>`;
+    if(sm&&DH.table){const p=Number(v.p);let x=1n,cells='';for(let k=1;k<p;k++){x=x*v.g%v.p;cells+=`<div class="tc ${x===d.A?'hA':''} ${x===d.B?'hB':''} ${bf&&bf.k===k?'cur':''} ${bf&&bf.k>k?'done':''}"><i>${k}</i>${x}</div>`}w+=`<div class="tgrid" style="margin-bottom:12px">${cells}</div>`}
+    if(bf){
+      if(sm){w+=`<div class="stats"><div class="stat"><span>k</span><b>${bf.k}</b></div><div class="stat"><span>g<sup>k</sup> mod p</span><b>${bf.x}</b></div>${bf.found?`<div class="stat bad"><span>a</span><b>${bf.k}</b></div><div class="stat bad"><span>s = B<sup>a</sup> mod p</span><b>${bf.s}</b></div>`:''}</div>`}
+      else{const bits=v.p.toString(2).length;
+        w+=`<div class="stats"><div class="stat"><span>tentativi</span><b id="bfk">${fmtIt(bf.k)}</b></div>${bf.running?`<div class="stat"><span>&nbsp;</span><b><span class="spin"></span></b></div>`:''}`;
+        if(!bf.running&&!bf.found){const lg=(bits-1)*Math.log10(2)-Math.log10(bf.rate)-Math.log10(31557600);
+          w+=`<div class="stat"><span>tentativi / s</span><b>${fmtIt(Math.round(bf.rate))}</b></div><div class="stat"><span>tentativi necessari (media)</span><b>2<sup>${bits-1}</sup></b></div><div class="stat bad"><span>tempo stimato</span><b>≈ ${fmtPow(lg)} anni</b></div><div class="stat"><span>età dell'universo</span><b>≈ 1,4 · 10<sup>10</sup> anni</b></div>`}
+        if(bf.found)w+=`<div class="stat bad"><span>a</span><b>${num(BigInt(bf.k))}</b></div><div class="stat bad"><span>s</span><b>${num(bf.s)}</b></div>`;
+        w+='</div>'}
+    }
+    below=`<div class="work evew ${JA?'appear':''}"><h4>${I.eye}${nE()}</h4>${w}</div>`;
+  }
+  return scene(side('A','a',v.a,'A',d.A,'B',d.B,d.sA),channel(pubs,pk,eve),side('B','b',v.b,'B',d.B,'A',d.A,d.sB),below);
+}
+function dhBrute(){
+  const v=dhCur(),d=dhD(v),tok=++DH.tok,bf=DH.bf={k:0,x:1n,running:true,found:false};
+  if(DH.mode==='small'){
+    const delay=Math.max(8,Math.min(260,2600/Number(v.a)));
+    const tick=()=>{if(tok!==DH.tok)return;bf.k++;bf.x=bf.x*v.g%v.p;if(bf.x===d.A){bf.found=true;bf.running=false;bf.s=mpow(d.B,BigInt(bf.k),v.p)}if(bf.k>=Number(v.p)-1)bf.running=false;renderStage();if(bf.running)setTimeout(tick,delay)};
+    tick();return}
+  renderStage();const t0=performance.now();
+  const chunk=()=>{if(tok!==DH.tok)return;const ts=performance.now();let k=bf.k,x=bf.x;const g=v.g,p=v.p,A=d.A;
+    outer:while(performance.now()-ts<40){for(let i=0;i<300;i++){x=x*g%p;k++;if(x===A){bf.found=true;break outer}}}
+    bf.k=k;bf.x=x;const el=(performance.now()-t0)/1000;const o=document.getElementById('bfk');if(o)o.textContent=fmtIt(k);
+    if(el<3&&!bf.found)setTimeout(chunk,0);else{bf.running=false;bf.rate=k/el;if(bf.found)bf.s=mpow(d.B,BigInt(k),p);renderStage()}};
+  setTimeout(chunk,50);
+}
+function tbDH(){
+  let h=`<div class="grp">${seg('dhmode',[['small','Didattico'],['real','Reale']],DH.mode)}</div>`;
+  if(DH.mode==='small'){const s=DH.sm;h+=`<div class="grp"><label>p</label><input type="number" id="dh_p" value="${s.p}"><label>g</label><input type="number" id="dh_g" value="${s.g}"><label class="sec">${I.lock}a</label><input type="number" id="dh_a" value="${s.a}"><label class="sec">${I.lock}b</label><input type="number" id="dh_b" value="${s.b}"><button class="btn" data-act="dhrand">${I.dice} Casuali</button></div>`}
+  else h+=`<div class="grp">${seg('dhbits',[[64,'64 bit'],[512,'512 bit'],[2048,'2048 bit']],DH.bits)}<button class="btn" data-act="dhnew">${I.dice} Nuovi segreti</button></div>`;
+  return h+`<div class="msg" id="dhmsg">${DH.msg}</div>`;
+}
+function dhInput(){
+  const g=id=>{try{return BigInt($('#'+id).value)}catch(e){return null}};
+  const p=g('dh_p'),G=g('dh_g'),a=g('dh_a'),b=g('dh_b');let err='';
+  if(p===null||G===null||a===null||b===null)err='valori non validi';
+  else if(p<5n||p>997n||!isPrimeN(Number(p)))err='p: primo tra 5 e 997';
+  else if(G<2n||G>=p)err='g: tra 2 e p−1';
+  else if(a<1n||a>p-2n||b<1n||b>p-2n)err='a, b: tra 1 e p−2';
+  if(err){DH.msg=`<span class="err">${err}</span>`;$('#dhmsg').innerHTML=DH.msg;return}
+  DH.sm={p,g:G,a,b};
+  DH.msg=isPrimRoot(Number(G),Number(p))?'':`<span class="warn">g non è radice primitiva di ${p} · radici: ${primRoots(Number(p)).join(', ')}…</span>`;
+  $('#dhmsg').innerHTML=DH.msg;dhReset();renderStage();
+}
+function dhRand(){const ps=[];for(let i=11;i<200;i++)if(isPrimeN(i))ps.push(i);const p=ps[ri(0,ps.length-1)],rs=primRoots(p,3);DH.sm={p:BigInt(p),g:BigInt(rs[0]),a:BigInt(ri(2,p-2)),b:BigInt(ri(2,p-2))};DH.msg='';dhReset();renderToolbar();renderStage()}
+
+/* ================= RSA ================= */
+const RSA={mode:'small',bits:512,sk:null,rk:{},gen:false,kind:'text',enc:'1977',text:'CIAO',mnum:'42',tamper:false,msg:''};
+function makeKey(p,q,e){const n=p*q,L=lcm(p-1n,q-1n);if(!e){e=3n;while(gcd(e,L)!==1n)e+=2n}return{p,q,n,L,e,d:minv(e,L)}}
+RSA.sk=makeKey(61n,53n);
+const rsaKey=()=>RSA.mode==='small'?RSA.sk:RSA.rk[RSA.bits];
+async function rsaGen(bits){if(RSA.gen)return;RSA.gen=true;renderToolbar();renderStage();let k=null;
+  while(!k){const p=await genPrime(bits/2),q=await genPrime(bits/2);if(p===q)continue;const L=lcm(p-1n,q-1n);if(gcd(65537n,L)!==1n)continue;k=makeKey(p,q,65537n)}
+  RSA.rk[bits]=k;RSA.gen=false;if(RSA.mode==='real'&&RSA.bits===bits){renderToolbar();renderStage()}}
+const encC=ch=>{if(RSA.enc==='1977'){if(ch===' ')return 0;const c=ch.charCodeAt(0);return c>=65&&c<=90?c-64:null}const c=ch.charCodeAt(0);return c>=32&&c<=126?c:null};
+const decC=m=>{const x=Number(m);if(m>1000n)return '?';if(RSA.enc==='1977')return x===0?'␣':x>=1&&x<=26?String.fromCharCode(64+x):'?';return x===32?'␣':x>32&&x<=126?String.fromCharCode(x):'?'};
+function rsaBlocks(k){
+  if(RSA.kind==='num'){let m;try{m=BigInt(RSA.mnum.trim())}catch(e){return{err:'m non valido'}}if(m<0n)return{err:'m ≥ 0'};if(m>=k.n)return{err:'m deve essere minore di n'};return{bl:[{ch:null,m}]}}
+  const t=RSA.enc==='1977'?RSA.text.toUpperCase():RSA.text;if(!t.length)return{err:'messaggio vuoto'};
+  const bl=[];for(const ch of t){const c=encC(ch);if(c===null)return{err:`carattere non ammesso: "${esc(ch)}"`};if(BigInt(c)>=k.n)return{err:'n troppo piccolo per questa codifica'};bl.push({ch,m:BigInt(c)})}return{bl}}
+function tamperM(b,i,k){if(i!==0)return b.m;if(RSA.kind==='num')return(b.m+1n)%k.n;if(RSA.enc==='1977')return BigInt((Number(b.m)%26)+1);return b.m>=126n?33n:b.m+1n}
+const shown=b=>b.ch===null?'':(b.ch===' '?'␣':esc(b.ch));
+function renderRSA(){
+  const k=rsaKey();
+  if(!k)return `<div class="work"><span class="spin"></span>&nbsp; generazione chiavi da ${RSA.bits} bit…</div>`;
+  const sm=RSA.mode==='small',{bl,err}=rsaBlocks(k),txt=RSA.kind==='text';
+  if(bl)bl.forEach((b,i)=>{b.c=mp(b.m,k.e,k.n);b.sig=mp(b.m,k.d,k.n);b.mt=RSA.tamper?tamperM(b,i,k):b.m});
+  const list=f=>{if(!bl)return '—';if(!txt)return num(f(bl[0]));const v=bl.map(f);return(bl.length<=8&&!v.some(isBig))?v.join(' '):`${bl.length} blocchi ↓`};
+  const msgv=()=>!bl?'—':txt?`"${bl.map(shown).join('')}"`:num(bl[0].m);
+  const recv=()=>!bl?'—':txt?`"${bl.map(b=>esc(decC(mp(b.c,k.d,k.n)))).join('')}"`:num(mp(bl[0].c,k.d,k.n));
+  const allOk=bl&&bl.every(b=>mp(b.sig,k.e,k.n)===b.mt);
+  let B=at(0,row('p',num(k.p),'sec')+row('q',num(k.q),'sec')+row('n = p · q',num(k.n))+row('L = mcm(p−1, q−1)',num(k.L),'sec')+row('e',num(k.e))+row('d = e<sup>−1</sup> mod L',num(k.d),'sec',sm?`${k.e} · ${k.d} = ${k.e*k.d} = ${(k.e*k.d)/k.L} · ${k.L} + <b>1</b>`:'')),
+      A=at(1,`<div class="cap">chiave pubblica di ${nB()}</div>`+row('n',num(k.n))+row('e',num(k.e)));
+  if(CUR>=2&&CUR<5)A+=at(2,row('m',msgv())+row('c = m<sup>e</sup> mod n',list(b=>b.c)));
+  if(CUR===4)B+=at(4,row('m = c<sup>d</sup> mod n',recv(),'key'));
+  if(CUR>=5){B+=at(5,row('m',msgv())+row('σ = m<sup>d</sup> mod n',list(b=>b.sig)));
+    A+=at(5,row('m ricevuto',!bl?'—':txt?`"${bl.map(b=>esc(decC(b.mt))).join('')}"`:num(bl[0].mt),RSA.tamper?'bad':'')+row('σ<sup>e</sup> mod n',list(b=>mp(b.sig,k.e,k.n)))+row('firma',bl?(allOk?`<span class="check">${I.check} valida</span>`:`<span style="color:var(--eve)">${I.x} non valida</span>`):'—',bl?(allOk?'key':'bad'):''))}
+  const pk=[{k:1,d:'l',h:'(n, e)'},{k:3,d:'r',h:'c = '+list(b=>b.c)},{k:5,d:'l',h:'(m, σ)'}];
+  const eve=atI(1,chip('n = '+num(k.n))+chip('e = '+num(k.e)))+atI(3,chip('c = '+list(b=>b.c)))+atI(5,chip('m')+chip('σ')+(RSA.tamper?chip(`${I.eye} m → m′`,'bad'):''));
+  let below='';
+  if(err)below=`<div class="work evew"><span style="color:var(--eve);font-family:var(--mono)">${err}</span></div>`;
+  else if(txt&&CUR>=2&&CUR<5){
+    below=`<div class="work ${JA?'appear':''}"><table class="tbl"><tr><th>carattere</th><th>m</th><th>c = m<sup>e</sup> mod n</th>${CUR>=4?'<th>c<sup>d</sup> mod n</th><th>carattere</th>':''}</tr>${bl.map(b=>{const m2=mp(b.c,k.d,k.n);return `<tr><td>${shown(b)}</td><td>${b.m}</td><td>${num(b.c)}</td>${CUR>=4?`<td>${num(m2)}</td><td>${esc(decC(m2))}</td>`:''}</tr>`}).join('')}</table></div>`}
+  if(!err&&CUR>=5){
+    below+=`<div class="work ${JA?'appear':''}"><div class="btns"><button class="btn eveb ${RSA.tamper?'on':''}" data-act="tamper">${I.eye} ${nE()} modifica il messaggio</button></div>
+    <table class="tbl"><tr>${txt?'<th>carattere</th>':''}<th>m</th><th>σ = m<sup>d</sup> mod n</th><th>m ricevuto</th><th>σ<sup>e</sup> mod n</th><th></th></tr>${bl.map(b=>{const v=mp(b.sig,k.e,k.n),ok=v===b.mt;return `<tr>${txt?`<td>${shown(b)}</td>`:''}<td>${b.m}</td><td>${num(b.sig)}</td><td style="${b.mt!==b.m?'color:var(--eve)':''}">${num(b.mt)}${txt&&b.mt!==b.m?' ('+esc(decC(b.mt))+')':''}</td><td>${num(v)}</td><td class="${ok?'ok':'no'}">${ok?I.check:I.x}</td></tr>`}).join('')}</table></div>`}
+  return scene(panel('A',A),channel('',pk,eve),panel('B',B),below);
+}
+function tbRSA(){
+  let h=`<div class="grp">${seg('rsamode',[['small','Didattico'],['real','Reale']],RSA.mode)}</div>`;
+  if(RSA.mode==='small')h+=`<div class="grp"><label class="sec">${I.lock}p</label><input type="number" id="rsa_p" value="${RSA.sk.p}"><label class="sec">${I.lock}q</label><input type="number" id="rsa_q" value="${RSA.sk.q}"><button class="btn" data-act="rsarand">${I.dice} Casuali</button></div>`;
+  else h+=`<div class="grp">${seg('rsabits',[[64,'64 bit'],[512,'512 bit'],[2048,'2048 bit']],RSA.bits)}<button class="btn" data-act="rsanew">${RSA.gen?'<span class="spin"></span>':I.dice} Nuove chiavi</button></div>`;
+  h+=`<div class="grp">${seg('rsakind',[['text','Testo'],['num','Numero']],RSA.kind)}`+(RSA.kind==='text'?`<input type="text" id="rsa_t" maxlength="24" value="${esc(RSA.text)}">${seg('rsaenc',[['1977','␣=00 A=01…Z=26'],['ascii','ASCII']],RSA.enc)}`:`<label>m</label><input type="text" id="rsa_m" value="${esc(RSA.mnum)}">`)+`</div>`;
+  return h+`<div class="msg" id="rsamsg">${RSA.msg}</div>`;
+}
+function rsaInput(){
+  const p=Number($('#rsa_p').value),q=Number($('#rsa_q').value);let err='';
+  if(!Number.isInteger(p)||!Number.isInteger(q)||!isPrimeN(p)||!isPrimeN(q)||p>9973||q>9973)err='p, q: primi ≤ 9973';
+  else if(p===q)err='p ≠ q';
+  else if(p*q<30)err='n troppo piccolo';
+  RSA.msg=err?`<span class="err">${err}</span>`:'';$('#rsamsg').innerHTML=RSA.msg;
+  if(!err){RSA.sk=makeKey(BigInt(p),BigInt(q));renderStage()}
+}
+function rsaRand(){const ps=[];for(let i=17;i<98;i++)if(isPrimeN(i))ps.push(i);let p,q;do{p=ps[ri(0,ps.length-1)];q=ps[ri(0,ps.length-1)]}while(p===q);RSA.sk=makeKey(BigInt(p),BigInt(q));RSA.msg='';renderToolbar();renderStage()}
+
+/* ================= RSA-129 ================= */
+const R129={n:114381625757888867669235779976146612010218296721242362562561842935706935245733897830597123563958705058989075147599290026879543541n,e:9007n,c:96869613754622061477140922254355882905759991124574319874695120930816298225145708356931476622883989628013391990551829945157815154n,p:3490529510847650949147849619903898133417764638493387843990820577n,q:32769132993266709549961988190834461413177642967992942539798288533n};
+function r129(){if(!R129.m){R129.L=lcm(R129.p-1n,R129.q-1n);R129.d=minv(R129.e,R129.L);R129.m=mpow(R129.c,R129.d,R129.n);let s=R129.m.toString();if(s.length%2)s='0'+s;R129.pairs=s.match(/../g)}return R129}
+function card(lb,v,k='',wide=false){const ic=k==='sec'?I.lock:k==='key'?I.key:'';return `<div class="card ${k} ${wide?'wide':''}"><div class="lb">${ic}<span>${lb}</span></div><div class="full">${v}</div></div>`}
+function renderR129(){
+  const R=r129();let h='';
+  h+=at(0,`<div class="tags" style="margin-bottom:14px">${chip('Scientific American · 1977')}${chip('premio: 100 $')}${chip('n: 129 cifre')}</div><div class="cards">${card('n',R.n,'',true)}${card('e',R.e)}${card('c',R.c)}</div>`);
+  h+=at(1,`<div class="tags" style="margin:18px 0 14px">${chip('1994')}${chip('~600 volontari')}${chip('~1600 computer')}${chip('~6 mesi')}</div><div class="cards">${card('p · 64 cifre',R.p,'sec')}${card('q · 65 cifre',R.q,'sec')}</div><div class="check" style="margin-top:10px">${I.check} p · q = n</div>`);
+  h+=at(2,`<div class="cards" style="margin-top:18px">${card('L = mcm(p−1, q−1)',R.L,'sec',true)}${card('d = e<sup>−1</sup> mod L',R.d,'sec',true)}</div>`);
+  h+=at(3,`<div class="cards" style="margin-top:18px">${card('m = c<sup>d</sup> mod n',R.pairs.join(' '),'key',true)}</div>`);
+  h+=at(4,`<div class="work" style="margin-top:18px"><div class="pairs">${R.pairs.map(p=>`<div class="pair"><i>${p}</i><b>${p==='00'?'&nbsp;':String.fromCharCode(64+ +p)}</b></div>`).join('')}</div><div class="final">${R.pairs.map(p=>p==='00'?' ':String.fromCharCode(64+ +p)).join('')}</div></div>`);
+  return h;
+}
+
+/* ================= app ================= */
+const TABS=[
+  {name:'Colori',steps:['Colore comune','Colori segreti','Miscela','Scambio','Colore finale',`EVE`],render:renderCol,tb:tbCol},
+  {name:'Diffie-Hellman',steps:['Parametri pubblici','Numeri segreti','Calcolo','Scambio','Chiave condivisa','EVE'],render:renderDH,tb:tbDH},
+  {name:'RSA',steps:['Chiavi di BOB','Chiave pubblica','Cifratura','Invio','Decifratura','Firma digitale'],render:renderRSA,tb:tbRSA},
+  {name:'RSA-129',steps:['La sfida','Fattorizzazione','Chiave privata','Decifratura','Messaggio'],render:renderR129,tb:()=>''}
+];
+const S={tab:LS.get('tab',0),step:[0,0,0,0]};
+const stepName=s=>s.replace('EVE',`${nE()} ci prova`).replace('BOB',nB());
+
+const xa=()=>`<span class="a">${nA()}</span>`,xb=()=>`<span class="b">${nB()}</span>`,xe=()=>`<span class="e">${nE()}</span>`;
+const EX=[
+ s=>[
+  [`${xa()} e ${xb()} si accordano su un colore di partenza. Lo fanno sul canale pubblico, quindi anche ${xe()} lo vede.`,'Clicca sui cerchi tratteggiati per cambiare i colori.'],
+  [`Ognuno sceglie un colore segreto e non lo comunica a nessuno.`,'Il lucchetto arancione indica ciò che resta privato.'],
+  [`Ognuno mescola il colore comune con il proprio colore segreto. Mescolare è facile, ma separare di nuovo i colori di una miscela è praticamente impossibile.`,'È una funzione “a senso unico”: facile da calcolare, difficile da invertire.'],
+  [`Le due miscele viaggiano sul canale pubblico. ${xe()} le vede, ma non sa ricavare i colori segreti che contengono.`,''],
+  [`Ognuno aggiunge il proprio colore segreto alla miscela ricevuta. Entrambi ottengono comune + segreto di ${xa()} + segreto di ${xb()}: lo stesso colore, anche se nessuno lo ha mai spedito.`,'Funziona perché l’ordine in cui si mescolano i colori non conta.'],
+  [`${xe()} ha solo colori pubblici e prova a combinarli con i pulsanti. Ogni miscela che ha in mano contiene già il colore comune, quindi ne avrà sempre troppo: non arriverà mai alla ricetta 1 : 1 : 1.`,'Può avvicinarsi molto, ma una chiave “quasi giusta” non serve a nulla.']][s],
+ s=>{const sm=DH.mode==='small';return [
+  [`${xa()} e ${xb()} scelgono pubblicamente un numero primo <code>p</code> e una base <code>g</code>, radice primitiva di p: le potenze di g modulo p producono tutti i numeri da 1 a p−1.`,sm?'Sono i “colori comuni” della scheda precedente.':'Nella realtà p ha circa 600 cifre (2048 bit).'],
+  [`Ognuno sceglie un numero segreto: <code>a</code> per ${xa()}, <code>b</code> per ${xb()}. Sono gli unici valori segreti di tutto il protocollo.`,''],
+  [`Ognuno calcola g elevato al proprio segreto e prende il resto della divisione per p (<code>mod p</code>). Il calcolo è veloce. Tornare indietro, dal risultato all’esponente, è invece molto difficile: è il problema del logaritmo discreto.`,sm?'Il resto si può prendere anche a ogni moltiplicazione, così i numeri restano piccoli.':''],
+  [`A e B viaggiano in chiaro. ${xe()} ora conosce p, g, A e B.`,''],
+  [`Ognuno eleva il numero ricevuto al proprio segreto. Poiché <code>(g<sup>b</sup>)<sup>a</sup> = (g<sup>a</sup>)<sup>b</sup> = g<sup>ab</sup></code>, il risultato s è lo stesso per entrambi: è la chiave condivisa.`,'Da qui in poi possono cifrare i messaggi con un algoritmo simmetrico, usando s come chiave.'],
+  [`Per calcolare s, ${xe()} deve trovare a conoscendo solo g, p e A. `+(sm?'Con numeri piccoli basta provare tutti gli esponenti uno dopo l’altro.':'Con p di centinaia di cifre i tentativi sono così tanti che nessun computer potrebbe finire.'),sm?'Prova anche la modalità “Reale”.':'Su questa difficoltà si basa la sicurezza di Diffie-Hellman.']][s]},
+ s=>{const txt=RSA.kind==='text';return [
+  [`${xb()} prepara le sue chiavi: sceglie due numeri primi p e q e calcola <code>n = p · q</code>. Poi sceglie e coprimo con L e calcola d, il suo inverso modulo L: <code>e · d</code> diviso per L dà resto 1.`,'(n, e) sarà la chiave pubblica; d, insieme a p e q, resta privato.'],
+  [`${xb()} pubblica (n, e). Chiunque, anche ${xe()}, può usarla per cifrare messaggi destinati a ${xb()}.`,'A differenza di Diffie-Hellman, non serve che i due si accordino prima di comunicare.'],
+  [`${xa()} trasforma il messaggio in numeri m minori di n e cifra con la chiave pubblica: <code>c = m<sup>e</sup> mod n</code>.`,txt?'Qui ogni carattere è cifrato da solo, quindi caratteri uguali danno lo stesso c: è una debolezza che i sistemi reali evitano.':''],
+  [`${xa()} invia c. ${xe()} lo intercetta, ma senza d non sa tornare a m.`,''],
+  [`${xb()} decifra con la chiave privata: <code>c<sup>d</sup> mod n = m<sup>e·d</sup> mod n = m</code>. Solo chi conosce d può farlo, e per calcolare d servono p e q, cioè bisogna scomporre n.`,'Moltiplicare p e q è facile; scomporre n quando ha centinaia di cifre è praticamente impossibile.'],
+  [`Le chiavi funzionano anche al contrario. ${xb()} “firma” calcolando <code>σ = m<sup>d</sup> mod n</code> con la chiave privata; chiunque verifica con la chiave pubblica che <code>σ<sup>e</sup> mod n = m</code>.`,`Solo ${nB()} poteva produrre σ. Prova il pulsante di ${nE()}: se il messaggio viene alterato, la verifica fallisce.`]][s]},
+ s=>[
+  [`Nel 1977 gli inventori di RSA pubblicarono su Scientific American un messaggio cifrato con un n di 129 cifre e la chiave pubblica e = 9007, offrendo 100 $ a chi lo avesse decifrato.`,'Tutto ciò che si vede qui era pubblico.'],
+  [`Per trovare la chiave privata bisognava scomporre n in p · q. Ci si riuscì solo nel 1994, dividendo il lavoro tra circa 600 volontari e 1600 computer per circa sei mesi.`,'Oggi si usano n di oltre 600 cifre.'],
+  [`Conoscendo p e q, calcolare d è immediato: è lo stesso procedimento usato da ${xb()} nella scheda RSA.`,''],
+  [`Ora <code>c<sup>d</sup> mod n</code> restituisce il messaggio in chiaro, sotto forma di numero.`,''],
+  [`Le cifre si leggono a coppie: 00 = spazio, 01 = A, 02 = B, …, 26 = Z.`,'']][s]
+];
+function renderEx(){const t=TABS[S.tab],[m,n]=EX[S.tab](CUR);$('#ex').innerHTML=`<div class="num">${CUR+1}</div><div><div class="t">${stepName(t.steps[CUR])}</div><p>${m}</p>${n?`<p class="note">${n}</p>`:''}</div>`}
+function renderTabs(){$('#tabs').innerHTML=TABS.map((t,i)=>`<button class="tab ${i===S.tab?'on':''}" data-tab="${i}"><span class="k">${i+1}</span>${t.name}</button>`).join('')}
+function renderToolbar(){$('#toolbar').innerHTML=TABS[S.tab].tb()}
+function renderStage(){
+  const t=TABS[S.tab];CUR=S.step[S.tab];
+  $('#stage').innerHTML=t.render();renderEx();JA=false;
+  if(S.tab===0)updateColors();
+  const n=t.steps.length;
+  $('#stitle').innerHTML=`<span>${CUR+1}/${n}</span>${stepName(t.steps[CUR])}`;
+  $('#dots').innerHTML=t.steps.map((s,i)=>`<button class="dot ${i===CUR?'on':i<CUR?'done':''}" data-step="${i}" title="${stepName(s)}"></button>`).join('');
+  $('#prev').disabled=CUR===0;$('#next').disabled=CUR===n-1;
+}
+function renderAll(){renderTabs();renderToolbar();renderStage()}
+function go(d){const n=TABS[S.tab].steps.length,s=S.step[S.tab]+d;if(s<0||s>=n)return;S.step[S.tab]=s;JA=d>0;renderStage()}
+function setTab(i){if(i<0||i>=TABS.length)return;S.tab=i;LS.set('tab',i);renderAll()}
+function theme(t){document.documentElement.dataset.theme=t;LS.set('theme',t);$('#themeBtn').innerHTML=t==='dark'?I.sun:I.moon}
+
+$('#prev').innerHTML=I.l+'Indietro';$('#next').innerHTML='Avanti'+I.r;$('#namesBtn').innerHTML=I.users;
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+$('#dots').onclick=e=>{const b=e.target.closest('[data-step]');if(b){const s=+b.dataset.step;JA=s>S.step[S.tab];S.step[S.tab]=s;renderStage()}};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(+b.dataset.tab)};
+$('#themeBtn').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('#namesBtn').onclick=e=>{e.stopPropagation();$('#namesPop').hidden=!$('#namesPop').hidden};
+document.addEventListener('click',e=>{if(!e.target.closest('#namesPop')&&!e.target.closest('#namesBtn'))$('#namesPop').hidden=true});
+document.querySelectorAll('#namesPop input').forEach(inp=>{inp.value=N[inp.dataset.name];inp.oninput=()=>{N[inp.dataset.name]=inp.value.trim()||({A:'Alice',B:'Bob',E:'Eve'})[inp.dataset.name];LS.set('names',N);renderStage()}});
+document.addEventListener('click',e=>{const b=e.target.closest('.big');if(b){const o=b.classList.toggle('open');b.textContent=o?b.dataset.full:b.dataset.short}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight'){go(1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}else if(/^[1-4]$/.test(e.key))setTab(+e.key-1)});
+
+$('#toolbar').addEventListener('click',e=>{
+  const sg=e.target.closest('[data-seg]');
+  if(sg){const n=sg.dataset.seg,v=sg.dataset.v;
+    if(n==='dhmode'){DH.mode=v;DH.msg='';dhReset()}
+    if(n==='dhbits'){DH.bits=+v;dhReset()}
+    if(n==='rsamode'){RSA.mode=v;RSA.msg='';if(v==='real'&&!RSA.rk[RSA.bits])rsaGen(RSA.bits)}
+    if(n==='rsabits'){RSA.bits=+v;if(!RSA.rk[RSA.bits])rsaGen(RSA.bits)}
+    if(n==='rsakind')RSA.kind=v;
+    if(n==='rsaenc')RSA.enc=v;
+    renderToolbar();renderStage();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='colrand'){const h=()=>rgb2hex([0,0,0].map(()=>ri(20,240)));COL.C=h();COL.a=h();COL.b=h();renderStage()}
+  if(a==='colreset'){Object.assign(COL,COLDEF);COL.pot={C:0,A:0,B:0};renderStage()}
+  if(a==='dhrand')dhRand();
+  if(a==='dhnew'){delete DH.real[DH.bits];dhReset();renderStage()}
+  if(a==='rsarand')rsaRand();
+  if(a==='rsanew'){delete RSA.rk[RSA.bits];rsaGen(RSA.bits)}
+});
+$('#toolbar').addEventListener('change',e=>{const id=e.target.id;
+  if(id.startsWith('dh_'))dhInput();
+  if(id.startsWith('rsa_p')||id.startsWith('rsa_q'))rsaInput();
+  if(id==='rsa_t'){RSA.text=e.target.value;renderStage()}
+  if(id==='rsa_m'){RSA.mnum=e.target.value;renderStage()}
+});
+$('#toolbar').addEventListener('input',e=>{if(e.target.id==='rsa_t'){RSA.text=e.target.value;renderStage()}});
+$('#stage').addEventListener('input',e=>{const k=e.target.dataset.col;if(k){COL[k]=e.target.value;updateColors()}});
+$('#stage').addEventListener('click',e=>{
+  const ev=e.target.closest('[data-eve]');if(ev){const k=ev.dataset.eve;if(k==='0')COL.pot={C:0,A:0,B:0};else COL.pot[k]++;renderStage();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='dhtable'){DH.table=!DH.table;renderStage()}
+  if(a==='dhbf')dhBrute();
+  if(a==='tamper'){RSA.tamper=!RSA.tamper;renderStage()}
+});
+theme(LS.get('theme','dark'));
+renderAll();
+</script>
+</body>
+</html>
